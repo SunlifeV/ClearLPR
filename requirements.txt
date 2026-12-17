@@ -1,0 +1,9 @@
+torch>=2.1
+numpy
+opencv-python
+Pillow
+PyYAML
+tqdm
+onnx
+onnxsim
+onnxruntime

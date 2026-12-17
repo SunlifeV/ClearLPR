@@ -1,0 +1,11 @@
+cache/
+.cache/
+datasets/
+__pycache__/
+*.py[cod]
+*.tmp
+*.log
+*.txt
+!requirements.txt
+**/last.pt
+**/epoch_*.pt

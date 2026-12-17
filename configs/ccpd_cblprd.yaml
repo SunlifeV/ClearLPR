@@ -1,0 +1,141 @@
+data:
+  img_h: 64
+  img_w: 160
+  crop_mode: hybrid  # hybrid adapts to 4-pt warp + YOLO/SSD bbox; pre-cropped CBLPRD untouched
+  bbox_expand: 0.05
+  warp_prob: 0.50
+  cache_dir: cache/ccpd_cblprd
+  cache_workers: 8
+  extra_chars: []
+  train_sources:
+    - type: ccpd
+      root: datasets/CCPD2019
+      ann_file: splits/train.txt
+    - type: cblprd
+      root: datasets/CBLPRD-330k
+      ann_file: train.txt
+      ignore_types: []
+  val_sources:
+    - type: ccpd
+      root: datasets/CCPD2019
+      ann_file: splits/val.txt
+    - type: cblprd
+      root: datasets/CBLPRD-330k
+      ann_file: val.txt
+      ignore_types: []
+
+model:
+  channels: [36, 56, 96]
+  neck_dim: 128
+  max_len: 8
+  aux_ctc: true
+  head_type: cosine
+  cosine_scale: 16.0
+  dropout: 0.1
+
+augment:
+  warmup_heavy_epochs: 4
+  close_last_epochs: 3
+  border_pad_prob: 0.45
+  crop_jitter_prob: 0.45
+  crop_trim_x: 0.035
+  crop_pad_x: 0.10
+  crop_trim_y: 0.04
+  crop_pad_y: 0.14
+  affine_prob: 0.65
+  degrees: 15.0
+  scale: 0.10
+  translate: 0.05
+  perspective_prob: 0.45
+  perspective_jitter: 0.10
+  hsv_prob: 0.60
+  contrast_prob: 0.45
+  motion_blur_prob: 0.40
+  motion_blur_lengths: [3, 5, 7, 9, 11, 13, 15]
+  gaussian_blur_prob: 0.25
+  low_res_prob: 0.40
+  low_res_scale: [0.28, 0.72]
+  illumination_prob: 0.50
+  noise_prob: 0.35
+  noise_sigma: [4.0, 22.0]
+  jpeg_prob: 0.15
+  cutout_prob: 0.20
+  province_cutmix:
+    enabled: true
+    stage2_only: true
+    probability: 0.35
+
+loss:
+  tau: 0.30
+  gamma: 0.50
+  label_smoothing: 0.05
+  aux_ctc_weight: 0.30
+  ortho_weight: 0.05
+
+train:
+  epochs: 45
+  monitor: balanced_acc
+  ema:
+    enabled: true
+    decay: 0.999
+  distill:
+    weight: 0.50
+    temperature: 2.0
+  dataloader:
+    batch_size: 512
+    nominal_batch_size: 512
+    workers: 14
+    prefetch_factor: 4
+  sampler:
+    type: sqrt
+    alpha: 0.20
+    group_alpha: 0.30
+    source_alpha: 1.0
+    double_layer_boost: 1.8
+  decoupled:
+    enabled: true
+    stage1_ratio: 0.70
+    stage1_tau: 0.0
+    stage1_gamma: 0.0
+    stage1_sampler:
+      type: sqrt
+      alpha: 0.0
+      group_alpha: 0.25
+      source_alpha: 1.0
+      double_layer_boost: 1.8
+    stage2_sampler:
+      type: sqrt
+      alpha: 0.20
+      group_alpha: 0.30
+      source_alpha: 1.0
+      double_layer_boost: 1.8
+    stage2_lr_scale: 0.25
+  optimizer:
+    name: adamw
+    learning_rate: 0.002
+    weight_decay: 0.0005
+    betas: [0.9, 0.999]
+  scheduler:
+    name: warmup_cosine
+    warmup_epochs: 2
+    warmup_start_lr: 0.0002
+    end_lr: 0.00002
+    pct_start: 0.10
+    div_factor: 25.0
+    final_div_factor: 100.0
+  precision:
+    amp: true
+    channels_last: true
+    compile: false
+  gradient:
+    clip_norm: 5.0
+  early_stopping:
+    patience: 18
+
+runtime:
+  device: cuda:0
+  seed: 42
+  deterministic: true  # Set false for ~5-10% higher GPU throughput if bit-exact reproducibility is not needed
+  output_dir: runs
+  experiment: ccpd_cblprd_spatial_auxctc
+  save_period: 0  # Save epoch_XXX.pt every N epochs (0 = keep only weights/best.pt & weights/last.pt)
